@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chef's Panel</title>
+    <style>
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        tr:nth-child(even) { background-color: #f2 f2 f2; }
+    </style>
+</head>
+<body>
+    <h2>Incoming Orders</h2>
+    <table>
+        <tr>
+            <th>Order ID</th>
+            <th>Product</th>
+            <th>Customization</th>
+            <th>Total Price</th>
+        </tr>
+        {% for order in orders %}
+        <tr>
+            <td>{{ order.id }}</td>
+            <td>{{ order.product_id.title() }} {{ order.xamir_size }}</td>
+            <td>
+                Piyoz: {{ order.piyoz.title() }},
+                Ketchup: {{ order.ketchup.title() }},
+                Mayonez: {{ order.mayonez.title() }},
+                Pomidor: {{ order.pomidor.title() }},
+                Bodring: {{ order.bodring.title() }},
+                Meat: {{ order.mol_gosht.title() }},
+                Sir: {{ order.sir.title() }},
+                Salat: {{ order.salat_bargi.title() }}
+            </td>
+            <td>{{ order.total_price }} UZS</td>
+        </tr>
+        {% endfor %}
+    </table>
+    <p><a href="{{ url_for('customize') }}">Back to Customization</a></p>
+</body>
+</html>
