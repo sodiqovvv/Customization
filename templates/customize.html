@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Customize Lavash</title>
+    <style>
+        .ingredient-row { margin-bottom: 10px; }
+        .price-box { font-weight: bold; font-size: 1.2em; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h2>Customize Your Lavash</h2>
+    <form id="order-form" method="POST" action="{{ url_for('order') }}">
+        <div class="ingredient-row">
+            <label>Xamir (Dough):</label>
+            <span id="xamir-size-display">1x</span>
+            <input type="hidden" name="xamir_size" id="xamir_size" value="1x">
+        </div>
+
+        {% for name, levels in ingredients.items() %}
+            {% if name != 'xamir' %}
+            <div class="ingredient-row">
+                <label>{{ name.replace('_', ' ').title() }}:</label>
+                <select name="{{ name }}" class="ingredient-select" data-name="{{ name }}">
+                    {% if 'none' in levels %}
+                        <option value="none" data-price="{{ levels['none'] }}">None</option>
+                    {% endif %}
+                    <option value="default" data-price="{{ levels['default'] }}" selected>Default</option>
+                    <option value="extra" data-price="{{ levels['extra'] }}">Extra</option>
+                </select>
+            </div>
+            {% endif %}
+        {% endfor %}
+
+        <div class="price-box">
+            Total Price: <span id="total-price">40000</span> UZS
+        </div>
+        <input type="hidden" name="total_price" id="total_price_input" value="40000">
+
+        <button type="submit">Order</button>
+    </form>
+
+    <script>
+        const ingredientPrices = {{ ingredients | tojson }};
+        const selects = document.querySelectorAll('.ingredient-select');
+        const totalPriceDisplay = document.getElementById('total-price');
+        const totalPriceInput = document.getElementById('total_price_input');
+        const xamirSizeDisplay = document.getElementById('xamir-size-display');
+        const xamirSizeInput = document.getElementById('xamir_size');
+
+        function updatePrice() {
+            let total = 0;
+
+            // Add other ingredients
+            selects.forEach(select => {
+                const name = select.getAttribute('data-name');
+                const level = select.value;
+                total += ingredientPrices[name][level];
+            });
+
+            // Add base xamir 1x price for threshold check
+            let baseTotal = total + ingredientPrices['xamir']['default'];
+
+            let xamirSize = '1x';
+            let xamirPrice = ingredientPrices['xamir']['default'];
+
+            if (baseTotal > 40000) {
+                xamirSize = '2x';
+                xamirPrice = ingredientPrices['xamir']['extra'];
+            }
+
+            let finalTotal = total + xamirPrice;
+
+            totalPriceDisplay.innerText = finalTotal;
+            totalPriceInput.value = finalTotal;
+            xamirSizeDisplay.innerText = xamirSize;
+            xamirSizeInput.value = xamirSize;
+        }
+
+        selects.forEach(select => {
+            select.addEventListener('change', updatePrice);
+        });
+
+        // Initial update
+        updatePrice();
+    </script>
+</body>
+</html>
