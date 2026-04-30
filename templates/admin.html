@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="uz" class="h-full bg-gray-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - MyLavash</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    </style>
+</head>
+<body class="h-full">
+    <div class="flex h-full">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-slate-900 text-white flex flex-col">
+            <div class="p-6">
+                <h1 class="text-2xl font-extrabold text-orange-500">MyLavash</h1>
+                <p class="text-xs text-slate-400 mt-1 uppercase tracking-widest font-semibold">Admin Panel</p>
+            </div>
+            <nav class="flex-1 px-4 space-y-1">
+                <a href="#" class="flex items-center gap-3 px-4 py-3 bg-orange-500 text-white rounded-xl font-bold transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v12a2 2 0 01-2 2h-2a2 2 0 01-2-2V6z"></path></svg>
+                    Dashboard
+                </a>
+                <a href="{{ url_for('chef_panel') }}" class="flex items-center gap-3 px-4 py-3 text-slate-400 hover:bg-slate-800 hover:text-white rounded-xl transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Chef Panel
+                </a>
+                <a href="{{ url_for('index') }}" class="flex items-center gap-3 px-4 py-3 text-slate-400 hover:bg-slate-800 hover:text-white rounded-xl transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                    Client View
+                </a>
+            </nav>
+            <div class="p-4 border-t border-slate-800">
+                <a href="{{ url_for('logout') }}" class="flex items-center gap-3 px-4 py-3 text-red-400 hover:bg-red-900/20 rounded-xl transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+                    Chiqish
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto p-8">
+            <header class="flex justify-between items-center mb-10">
+                <div>
+                    <h2 class="text-3xl font-extrabold text-slate-900">Dashboard</h2>
+                    <p class="text-slate-500">Xush kelibsiz, {{ current_user.username }}!</p>
+                </div>
+            </header>
+
+            <!-- Metrics Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 transition hover:shadow-lg">
+                    <div class="w-12 h-12 bg-green-100 text-green-600 rounded-2xl flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </div>
+                    <p class="text-slate-500 font-medium">Jami tushum</p>
+                    <h3 class="text-2xl font-black text-slate-900 mt-1">{{ "{:,.0f}".format(total_revenue) }} so'm</h3>
+                </div>
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 transition hover:shadow-lg">
+                    <div class="w-12 h-12 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path></svg>
+                    </div>
+                    <p class="text-slate-500 font-medium">Sotilgan lavashlar</p>
+                    <h3 class="text-2xl font-black text-slate-900 mt-1">{{ total_orders }} ta</h3>
+                </div>
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 transition hover:shadow-lg">
+                    <div class="w-12 h-12 bg-orange-100 text-orange-600 rounded-2xl flex items-center justify-center mb-4">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                    </div>
+                    <p class="text-slate-500 font-medium">Faol mijozlar</p>
+                    <h3 class="text-2xl font-black text-slate-900 mt-1">{{ active_users }} nafar</h3>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                <!-- Ingredient Chart -->
+                <div class="bg-white p-8 rounded-3xl shadow-sm border border-slate-100">
+                    <h4 class="text-xl font-bold text-slate-900 mb-6">Mashhur "Extra" ingrediyentlar</h4>
+                    <div class="h-64">
+                        <canvas id="ingredientsChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Dough Stats -->
+                <div class="bg-white p-8 rounded-3xl shadow-sm border border-slate-100">
+                    <h4 class="text-xl font-bold text-slate-900 mb-6">Xamir o'lchamlari ulushi</h4>
+                    <div class="space-y-6">
+                        <div>
+                            <div class="flex justify-between mb-2">
+                                <span class="font-bold text-slate-700">1x Standart</span>
+                                <span class="text-slate-500">{{ xamir_stats['1x'] }}%</span>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-3">
+                                <div class="bg-blue-500 h-3 rounded-full" style="width: {{ xamir_stats['1x'] }}%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between mb-2">
+                                <span class="font-bold text-slate-700">2x Maxsus (>40k)</span>
+                                <span class="text-slate-500">{{ xamir_stats['2x'] }}%</span>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-3">
+                                <div class="bg-orange-500 h-3 rounded-full" style="width: {{ xamir_stats['2x'] }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="mt-10 bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
+                <div class="p-8 border-b border-slate-100">
+                    <h4 class="text-xl font-bold text-slate-900">So'nggi 10 ta buyurtma</h4>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left">
+                        <thead>
+                            <tr class="bg-slate-50">
+                                <th class="px-8 py-4 font-bold text-slate-500 text-sm uppercase">ID</th>
+                                <th class="px-8 py-4 font-bold text-slate-500 text-sm uppercase">Mijoz ID</th>
+                                <th class="px-8 py-4 font-bold text-slate-500 text-sm uppercase">Xamir</th>
+                                <th class="px-8 py-4 font-bold text-slate-500 text-sm uppercase">Narxi</th>
+                                <th class="px-8 py-4 font-bold text-slate-500 text-sm uppercase">Sana</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            {% for order in recent_orders %}
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="px-8 py-4 font-bold text-slate-900">#{{ order.id }}</td>
+                                <td class="px-8 py-4 text-slate-600">{{ order.user_id }}</td>
+                                <td class="px-8 py-4">
+                                    <span class="px-3 py-1 bg-blue-50 text-blue-600 rounded-full text-xs font-black">{{ order.xamir_size }}</span>
+                                </td>
+                                <td class="px-8 py-4 font-bold text-orange-600">{{ "{:,.0f}".format(order.total_price) }} so'm</td>
+                                <td class="px-8 py-4 text-slate-500 text-sm">{{ order.timestamp.strftime('%H:%M | %d.%m.%Y') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const ctx = document.getElementById('ingredientsChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: {{ extra_counts.keys() | list | tojson }},
+                datasets: [{
+                    label: 'Soni',
+                    data: {{ extra_counts.values() | list | tojson }},
+                    backgroundColor: '#f97316',
+                    borderRadius: 8,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: { beginAtZero: true, grid: { display: false } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

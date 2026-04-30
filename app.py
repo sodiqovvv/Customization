@@ -1,7 +1,10 @@
-from flask import Flask, render_template, redirect, url_for, request, flash
+from flask import Flask, render_template, redirect, url_for, request, flash, abort
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
+from datetime import datetime
+from functools import wraps
+from sqlalchemy import func
 
 db = SQLAlchemy()
 
@@ -9,6 +12,7 @@ class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
     password = db.Column(db.String(120), nullable=False)
+    is_admin = db.Column(db.Boolean, default=False)
 
 class Ingredient(db.Model):
     id = db.Column(db.Integer, primary_key=True)
@@ -30,6 +34,8 @@ class Order(db.Model):
     sir = db.Column(db.String(10), nullable=False)
     salat_bargi = db.Column(db.String(10), nullable=False)
     total_price = db.Column(db.Float, nullable=False)
+    status = db.Column(db.String(20), default='pending')
+    timestamp = db.Column(db.DateTime, default=datetime.utcnow)
 
 app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///fastfood_new.db'
@@ -43,6 +49,14 @@ login_manager.login_view = 'login'
 @login_manager.user_loader
 def load_user(user_id):
     return User.query.get(int(user_id))
+
+def admin_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not current_user.is_authenticated or not current_user.is_admin:
+            abort(403)
+        return f(*args, **kwargs)
+    return decorated_function
 
 @app.route('/signup', methods=['GET', 'POST'])
 def signup():
@@ -87,8 +101,9 @@ def logout():
 @login_required
 def index():
     # Foydalanuvchining barcha buyurtmalarini ID bo'yicha kamayish tartibida olamiz
-    user_orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.id.desc()).all()
-    return render_template('index.html', orders=user_orders)
+    current_orders = Order.query.filter_by(user_id=current_user.id, status='pending').order_by(Order.id.desc()).all()
+    order_history = Order.query.filter_by(user_id=current_user.id, status='completed').order_by(Order.id.desc()).all()
+    return render_template('index.html', current_orders=current_orders, order_history=order_history)
 
 @app.route('/customize')
 @login_required
@@ -106,8 +121,53 @@ def customize():
 @app.route('/chef')
 @login_required
 def chef_panel():
-    orders = Order.query.order_by(Order.id.desc()).all()
+    orders = Order.query.filter_by(status='pending').order_by(Order.id.desc()).all()
     return render_template('chef.html', orders=orders)
+
+@app.route('/admin')
+@login_required
+@admin_required
+def admin_dashboard():
+    # Key Metrics
+    total_revenue = db.session.query(func.sum(Order.total_price)).filter(Order.status == 'completed').scalar() or 0
+    total_orders = Order.query.filter_by(status='completed').count()
+    active_users = User.query.count()
+
+    # Ingredient Analytics (Extra levels)
+    ingredients = ['piyoz', 'ketchup', 'mayonez', 'pomidor', 'bodring', 'mol_gosht', 'sir', 'salat_bargi']
+    extra_counts = {}
+    for ing in ingredients:
+        count = Order.query.filter(getattr(Order, ing) == 'extra').count()
+        extra_counts[ing] = count
+
+    # Dough Size Statistics
+    xamir_1x = Order.query.filter_by(xamir_size='1x').count()
+    xamir_2x = Order.query.filter_by(xamir_size='2x').count()
+    total_xamir = xamir_1x + xamir_2x
+    xamir_stats = {
+        '1x': round((xamir_1x / total_xamir * 100), 1) if total_xamir > 0 else 0,
+        '2x': round((xamir_2x / total_xamir * 100), 1) if total_xamir > 0 else 0
+    }
+
+    # Recent Activity (Last 10 completed orders)
+    recent_orders = Order.query.filter_by(status='completed').order_by(Order.timestamp.desc()).limit(10).all()
+
+    return render_template('admin.html',
+                           total_revenue=total_revenue,
+                           total_orders=total_orders,
+                           active_users=active_users,
+                           extra_counts=extra_counts,
+                           xamir_stats=xamir_stats,
+                           recent_orders=recent_orders)
+
+@app.route('/complete_order/<int:order_id>')
+@login_required
+def complete_order(order_id):
+    order = Order.query.get_or_404(order_id)
+    order.status = 'completed'
+    db.session.commit()
+    flash(f'Order #{order_id} completed!')
+    return redirect(url_for('chef_panel'))
 
 @app.route('/order', methods=['POST'])
 @login_required

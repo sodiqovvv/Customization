@@ -43,8 +43,12 @@
                 </div>
 
                 <div class="mt-6 flex justify-between items-end border-t border-slate-700 pt-4">
-                    <div class="text-2xl font-mono text-orange-400">{{ order.total_price }} so'm</div>
-                    <button class="bg-green-600 hover:bg-green-700 px-6 py-2 rounded-lg font-bold transition">TAYYOR ?</button>
+                    <div class="text-2xl font-mono text-orange-400">{{ "{:,.0f}".format(order.total_price) }} so'm</div>
+                    <a href="{{ url_for('complete_order', order_id=order.id) }}"
+                       onclick="this.classList.add('opacity-50', 'cursor-not-allowed', 'pointer-events-none'); this.innerText='YUKLANMOQDA...';"
+                       class="bg-green-600 hover:bg-green-700 px-6 py-2 rounded-lg font-bold transition inline-block">
+                        TAYYOR ?
+                    </a>
                 </div>
             </div>
             {% endfor %}
