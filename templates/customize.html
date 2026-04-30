@@ -1,87 +1,121 @@
 <!DOCTYPE html>
-<html>
+<html lang="uz">
 <head>
-    <title>Customize Lavash</title>
-    <style>
-        .ingredient-row { margin-bottom: 10px; }
-        .price-box { font-weight: bold; font-size: 1.2em; margin-top: 20px; }
-    </style>
+    <meta charset="UTF-8">
+    <title>O'z Lavashingni Yarat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>body { font-family: 'Poppins', sans-serif; }</style>
 </head>
-<body>
-    <h2>Customize Your Lavash</h2>
-    <form id="order-form" method="POST" action="{{ url_for('order') }}">
-        <div class="ingredient-row">
-            <label>Xamir (Dough):</label>
-            <span id="xamir-size-display">1x</span>
-            <input type="hidden" name="xamir_size" id="xamir_size" value="1x">
-        </div>
+<body class="bg-gray-50 pb-20">
 
-        {% for name, levels in ingredients.items() %}
+    <nav class="bg-white shadow-md p-4 mb-6 sticky top-0 z-50">
+        <div class="max-w-5xl mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-orange-600">? MyLavash</h1>
+            <div class="flex items-center gap-4">
+                <span class="text-gray-600 italic">Salom, {{ current_user.username }}!</span>
+                <a href="{{ url_for('logout') }}" class="text-sm text-red-500 font-medium border border-red-200 px-3 py-1 rounded-lg hover:bg-red-50">Chiqish</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-5xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+        <form action="{{ url_for('order') }}" method="POST" class="lg:col-span-2 space-y-4" id="orderForm">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">Masalliqlarni sozlash:</h3>
+
+            {% for name, levels in ingredients.items() %}
             {% if name != 'xamir' %}
-            <div class="ingredient-row">
-                <label>{{ name.replace('_', ' ').title() }}:</label>
-                <select name="{{ name }}" class="ingredient-select" data-name="{{ name }}">
-                    {% if 'none' in levels %}
-                        <option value="none" data-price="{{ levels['none'] }}">None</option>
-                    {% endif %}
-                    <option value="default" data-price="{{ levels['default'] }}" selected>Default</option>
-                    <option value="extra" data-price="{{ levels['extra'] }}">Extra</option>
-                </select>
+            <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between transition hover:shadow-md">
+                <div>
+                    <span class="font-semibold text-gray-700 capitalize">{{ name.replace('_', ' ') }}</span>
+                </div>
+
+                <div class="inline-flex bg-gray-100 rounded-lg p-1">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="{{ name }}" value="none" class="hidden peer" onchange="updatePrice()">
+                        <span class="px-4 py-2 rounded-md text-sm peer-checked:bg-white peer-checked:text-red-600 peer-checked:shadow-sm block transition">Yo'q</span>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="{{ name }}" value="default" class="hidden peer" checked onchange="updatePrice()">
+                        <span class="px-4 py-2 rounded-md text-sm peer-checked:bg-white peer-checked:text-gray-800 peer-checked:shadow-sm block transition">Std</span>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="{{ name }}" value="extra" class="hidden peer" onchange="updatePrice()">
+                        <span class="px-4 py-2 rounded-md text-sm peer-checked:bg-white peer-checked:text-orange-600 peer-checked:shadow-sm block transition">Extra</span>
+                    </label>
+                </div>
             </div>
             {% endif %}
-        {% endfor %}
+            {% endfor %}
+        </form>
 
-        <div class="price-box">
-            Total Price: <span id="total-price">40000</span> UZS
+        <div class="lg:sticky lg:top-24 h-fit">
+            <div class="bg-white p-6 rounded-2xl shadow-xl border-2 border-orange-500">
+                <h3 class="text-xl font-bold mb-4">Sizning Buyurtmangiz:</h3>
+
+                <div class="space-y-4 mb-6">
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-600">Xamir o'lchami:</span>
+                        <span id="doughSizeDisplay" class="font-bold text-lg text-blue-600">1x (Standard)</span>
+                    </div>
+                    <div class="h-2 bg-gray-200 rounded-full overflow-hidden">
+                        <div id="priceProgress" class="h-full bg-orange-500 transition-all duration-500" style="width: 50%"></div>
+                    </div>
+                    <p class="text-xs text-gray-500">*40,000 so'mdan oshsa, xamir avtomatik kattalashadi.</p>
+                </div>
+
+                <div class="border-t pt-4">
+                    <div class="flex justify-between text-2xl font-bold text-gray-800">
+                        <span>Jami:</span>
+                        <span><span id="totalDisplay">40000</span> so'm</span>
+                    </div>
+                </div>
+
+                <button type="submit" form="orderForm" class="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold py-4 rounded-xl mt-6 transition transform hover:scale-105 shadow-lg active:scale-95">
+                    Buyurtma berish ?
+                </button>
+            </div>
         </div>
-        <input type="hidden" name="total_price" id="total_price_input" value="40000">
-
-        <button type="submit">Order</button>
-    </form>
+    </div>
 
     <script>
-        const ingredientPrices = {{ ingredients | tojson }};
-        const selects = document.querySelectorAll('.ingredient-select');
-        const totalPriceDisplay = document.getElementById('total-price');
-        const totalPriceInput = document.getElementById('total_price_input');
-        const xamirSizeDisplay = document.getElementById('xamir-size-display');
-        const xamirSizeInput = document.getElementById('xamir_size');
+        const prices = {{ ingredients | tojson }};
 
         function updatePrice() {
-            let total = 0;
+            let baseTotal = 0;
+            const form = document.getElementById('orderForm');
+            const formData = new FormData(form);
 
-            // Add other ingredients
-            selects.forEach(select => {
-                const name = select.getAttribute('data-name');
-                const level = select.value;
-                total += ingredientPrices[name][level];
-            });
-
-            // Add base xamir 1x price for threshold check
-            let baseTotal = total + ingredientPrices['xamir']['default'];
-
-            let xamirSize = '1x';
-            let xamirPrice = ingredientPrices['xamir']['default'];
-
-            if (baseTotal > 40000) {
-                xamirSize = '2x';
-                xamirPrice = ingredientPrices['xamir']['extra'];
+            // Har bir masalliqni hisoblash
+            for (let [name, level] of formData.entries()) {
+                baseTotal += prices[name][level];
             }
 
-            let finalTotal = total + xamirPrice;
+            // Xamir threshold check (1x narxi bilan tekshiramiz)
+            const checkTotal = baseTotal + prices['xamir']['default'];
+            let xamirPrice = 0;
+            let xamirSize = "";
 
-            totalPriceDisplay.innerText = finalTotal;
-            totalPriceInput.value = finalTotal;
-            xamirSizeDisplay.innerText = xamirSize;
-            xamirSizeInput.value = xamirSize;
+            if (checkTotal > 40000) {
+                xamirSize = "2x (Katta)";
+                xamirPrice = prices['xamir']['extra'];
+                document.getElementById('doughSizeDisplay').className = "font-bold text-lg text-orange-600";
+            } else {
+                xamirSize = "1x (Standard)";
+                xamirPrice = prices['xamir']['default'];
+                document.getElementById('doughSizeDisplay').className = "font-bold text-lg text-blue-600";
+            }
+
+            const finalTotal = baseTotal + xamirPrice;
+            document.getElementById('totalDisplay').innerText = finalTotal.toLocaleString();
+            document.getElementById('doughSizeDisplay').innerText = xamirSize;
+
+            // Progress bar
+            const progress = Math.min((finalTotal / 80000) * 100, 100);
+            document.getElementById('priceProgress').style.width = progress + '%';
         }
-
-        selects.forEach(select => {
-            select.addEventListener('change', updatePrice);
-        });
-
-        // Initial update
-        updatePrice();
+        updatePrice(); // Initial load
     </script>
 </body>
 </html>
