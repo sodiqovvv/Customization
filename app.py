@@ -84,8 +84,11 @@ def logout():
     return redirect(url_for('login'))
 
 @app.route('/')
+@login_required
 def index():
-    return redirect(url_for('customize'))
+    # Foydalanuvchining barcha buyurtmalarini ID bo'yicha kamayish tartibida olamiz
+    user_orders = Order.query.filter_by(user_id=current_user.id).order_by(Order.id.desc()).all()
+    return render_template('index.html', orders=user_orders)
 
 @app.route('/customize')
 @login_required
@@ -157,4 +160,10 @@ def order():
     db.session.add(new_order)
     db.session.commit()
     flash('Order placed successfully!')
-    return redirect(url_for('customize'))
+    return redirect(url_for('chef_panel'))
+@app.context_processor
+def inject_methods():
+    return dict(getattr=getattr)
+
+if __name__ == '__main__':
+    app.run(debug=True)
